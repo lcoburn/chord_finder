@@ -1,0 +1,20 @@
+[project]
+name = "uke-track"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.116,<1",
+    "librosa==0.11.0",
+    # Keep Intel macOS wheels; newer Numba/LLVM releases dropped this target.
+    "numba==0.62.1",
+    "numpy>=1.26,<2.3",
+    "python-multipart>=0.0.20,<1",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = ["httpx2>=2,<3", "pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]

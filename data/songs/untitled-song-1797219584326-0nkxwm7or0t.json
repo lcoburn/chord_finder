@@ -1,0 +1,27 @@
+{
+  "id": "untitled-song-1797219584326-0nkxwm7or0t",
+  "title": "Untitled song",
+  "bpm": 70,
+  "meter": "4/4",
+  "beats": 15,
+  "events": [
+    [
+      1,
+      "Bb"
+    ],
+    [
+      4,
+      "Eb"
+    ],
+    [
+      7,
+      "Bb"
+    ],
+    [
+      12,
+      "Eb"
+    ]
+  ],
+  "transpose": 0,
+  "plays": 1
+}
