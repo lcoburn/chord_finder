@@ -4,6 +4,7 @@ import { ChordGrid } from './ChordGrid.jsx';
 import { normalizeChordSymbol, parsePlayingChord, transposePlayingChord } from './playingMusic.js';
 import { validTempo } from './recording.js';
 import { DEFAULT_RHYTHM } from './rhythm.js';
+import { SongFileDialog } from './SongFileDialog.jsx';
 import { ArrangementGrid, beatLabel, SongRecorder } from './SongRecorder.jsx';
 import { useSongRecorder } from './useSongRecorder.js';
 import { useRhythm } from './useRhythm.js';
@@ -128,7 +129,7 @@ function SoundControls({ settings, onChange, preview, sound, holdToPlay, onHoldC
   </fieldset>;
 }
 
-export function PlayingMode({ songId, chords, shift = 0, settings, setSettings }) {
+export function PlayingMode({ songId, chords, shift = 0, settings, setSettings, compact }) {
   const storageKey = `uke-track:playing:${songId ?? 'free'}`;
   const [saved, setSaved] = useState(() => savedBoard(storageKey));
   const [position, setPosition] = useState(null);
@@ -137,6 +138,7 @@ export function PlayingMode({ songId, chords, shift = 0, settings, setSettings }
   const [editIndex, setEditIndex] = useState(null);
   const [choosing, setChoosing] = useState(false);
   const [composing, setComposing] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
   const [songDraft, setSongDraft] = useState({});
   const [holdToPlay, setHoldToPlay] = useState(false);
   const [audioError, setAudioError] = useState('');
@@ -277,7 +279,14 @@ export function PlayingMode({ songId, chords, shift = 0, settings, setSettings }
     restoreSetup(song);
     recorder.selectSong(song.id);
     setSongDraft({});
+    setFilesOpen(false);
     requestAnimationFrame(() => arrangementView.current?.scrollIntoView());
+  }
+
+  function openFiles() {
+    if (!composing) setComposing(true);
+    recorder.reload();
+    setFilesOpen(true);
   }
 
   async function changeHold(enabled) {
@@ -397,10 +406,13 @@ export function PlayingMode({ songId, chords, shift = 0, settings, setSettings }
         }}>Clear tray</button>}
         {!songId && !editing && <button type="button" className="action" aria-pressed={composing} disabled={!!recorder.mode}
           onClick={() => setComposing(!composing)}>Make a song</button>}
+        {compact && !songId && !editing && !composing &&
+          <button type="button" className="action" onClick={openFiles}>Saved songs</button>}
       </div>
     </header>
     {composing && !editing && <SongRecorder recorder={recorder} settings={settings} rhythm={rhythm} form={songForm}
-      canRecord={names.some((name) => name !== 'N')} onRecord={focusFirstPad} onNew={newSong} onLoad={loadSong} />}
+      canRecord={names.some((name) => name !== 'N')} onRecord={focusFirstPad} onNew={newSong}
+      filesOpen={filesOpen} onOpenFiles={openFiles} />}
     {!editing && <SoundControls settings={settings} onChange={changeSound} sound={rest ? null : sound}
       preview={() => sound === 'preview' ? stop() : void play(PREVIEW_CHORD, 'preview')}
       holdToPlay={effectiveHold} onHoldChange={changeHold} locked={runningTake} />}
@@ -451,5 +463,6 @@ export function PlayingMode({ songId, chords, shift = 0, settings, setSettings }
     {editIndex !== null && <ChordDialog index={editIndex} original={names[editIndex]} onChange={changeChord}
       onClose={() => setEditIndex(null)} />}
     {choosing && <ChordGrid onAdd={addChords} onClose={() => setChoosing(false)} />}
+    {filesOpen && <SongFileDialog recorder={recorder} onClose={() => setFilesOpen(false)} onLoad={loadSong} />}
   </section>;
 }

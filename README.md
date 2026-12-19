@@ -33,7 +33,7 @@ for song in data/songs/*.json; do
 done
 ```
 
-### Edit songs from your phone
+### Listen and play from your phone with Tailscale
 
 On a server with Docker Compose installed:
 
@@ -43,13 +43,20 @@ cd chord_finder
 docker compose up --build -d
 ```
 
-The app listens on the server's `127.0.0.1:8000` and has no built-in sign-in. For private access from your phone, install [Tailscale](https://tailscale.com/download) on both devices, sign them in to the same network, then run this on the server:
+The app listens on the server's `127.0.0.1:8000` and has no built-in sign-in. Install [Tailscale](https://tailscale.com/download) on both devices and sign them in to the same tailnet. Use **Tailscale Serve**, not Funnel, to keep access private. On the server, choose an unused HTTPS port (8445 here) so you don't replace an existing Serve or Funnel app:
 
 ```sh
-sudo tailscale serve --bg http://127.0.0.1:8000
+tailscale serve --bg --https=8445 http://127.0.0.1:8000
+tailscale serve status
 ```
 
-Open the HTTPS URL it prints on your phone. Go to **Free playing → Make a song → Load song** to open and edit an arrangement. **Save** writes to the server's volume, so your changes are available from any device using that server. Back up the volume to keep those edits; they do not automatically update the files in GitHub.
+Use `sudo` for the first command if Tailscale requires it. Confirm the new URL is marked **tailnet only**. Anyone allowed to reach it by your tailnet policy can use the library and edit arrangements, so restrict access to trusted devices or users.
+
+With Tailscale connected, open that HTTPS URL (including the port) on your phone, even away from home. Keep the server awake and online. Pick an MP3 from **Library**, or upload one with **Add MP3**. For a saved arrangement, open **Free playing → Saved songs** in Phone view and tap **Play arrangement** after loading. Arrangement playback uses Web Audio and stops when the page is hidden.
+
+**Phone view** starts on narrow screens and can be toggled in the header at any width. It puts MP3 playback and the current chord up front; **Practice tools** opens the timeline, speed, transpose and looping controls. Turn Phone view off for MP3 chord editing and exports. The app remembers your choice in that browser.
+
+**Save** writes arrangements to the server's volume, so your changes are available from any device using that server. Back up the volume to keep those edits; they do not automatically update the files in GitHub. To remove just this Tailscale endpoint, run `tailscale serve --https=8445 off`.
 
 ## Practice and edit
 
@@ -111,7 +118,7 @@ npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:browser
 ```
 
-The browser suite uses port 8765 and an isolated library. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome instead of Playwright's Chromium. Generated test audio checks labels, timing, uncertainty, persistence, real audio pitch and the browser workflow without requiring a music download.
+The browser suite uses port 8765 and an isolated library. Set `UKE_BROWSER_TEST_PORT` if that port is in use, or `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome instead of Playwright's Chromium. Generated test audio checks labels, timing, uncertainty, persistence, real audio pitch and the browser workflow without requiring a music download.
 
 To measure duration-weighted chord accuracy against your own annotation files, put a same-named `.lab` next to each MP3. Each label line contains a start time, end time and Harte symbol, for example `0.0 2.0 C:maj`:
 

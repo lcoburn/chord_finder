@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { ChordSheet } from './ChordSheet.jsx';
 import { ChordStand } from './ChordStand.jsx';
 import { Editor } from './Editor.jsx';
@@ -11,10 +11,13 @@ import { easierShift, transposeChord, transposeKey } from './ukulele.js';
 
 const EMPTY_CHORDS = [];
 
-export function Practice({ song, analysis, analyzing, retry, onSave, dirty, setDirty, hidden, settings, setSettings }) {
+export function Practice({ song, analysis, analyzing, retry, onSave, dirty, setDirty, hidden, settings, setSettings, compact }) {
   const [loop, setLoop] = useState({ start: '', end: '', enabled: false });
   const [shift, setShift] = useState(0);
   const [mode, setMode] = useState('playback');
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsId = useId();
+  const listening = compact && mode === 'playback';
   const editing = mode === 'edit';
   const accompanying = mode === 'playing';
   const transport = useTransport(`/api/songs/${song.id}/audio`, analysis?.duration ?? song.duration,
@@ -32,6 +35,7 @@ export function Practice({ song, analysis, analyzing, retry, onSave, dirty, setD
   const current = displayChords[active];
   const next = Array.from({ length: 3 }, (_, index) => displayChords[active + index + 1]);
   const keyName = transposeKey(analysis?.key, shift);
+  const stand = analysis && <ChordStand current={current} next={next} showStatus />;
 
   useEffect(() => {
     if (hidden || accompanying) pause();
@@ -45,13 +49,13 @@ export function Practice({ song, analysis, analyzing, retry, onSave, dirty, setD
     setMode(nextMode);
   }
 
-  return <section className="practice" hidden={hidden}>
+  return <section className="practice" hidden={hidden} data-listening={listening || undefined}>
     <header className="song-heading">
       <div>
         <h1>{song.title}</h1>
         <p>{[song.artist, keyName && `Estimated key: ${keyName}`].filter(Boolean).join(' / ') || song.filename}</p>
       </div>
-      {analysis && <div className="song-actions">
+      {analysis && !listening && <div className="song-actions">
         <div className="mode-toggle" role="group" aria-label="Song mode">
           <button className="action" aria-pressed={mode === 'playback'} onClick={() => changeMode('playback')}>Playback</button>
           <button className="action" aria-pressed={editing} onClick={() => changeMode('edit')}>Edit chords</button>
@@ -69,7 +73,7 @@ export function Practice({ song, analysis, analyzing, retry, onSave, dirty, setD
     {!accompanying && <>
       {analyzing && <p className="notice" role="status">Listening for chords and beats. You can play the MP3 while it analyzes.</p>}
       {!analyzing && !analysis && <button className="action" onClick={retry}>Analyze MP3</button>}
-      {analysis && <ChordStand current={current} next={next} showStatus />}
+      {!listening && stand}
       <section className="transport" aria-label="Playback controls">
         <div className="controls">
           <button type="button" className="action primary play-button" onClick={toggle} disabled={loadingSource}>
@@ -84,28 +88,33 @@ export function Practice({ song, analysis, analyzing, retry, onSave, dirty, setD
         {error && <p role="alert" className="error">{error}</p>}
         <Waveform peaks={analysis?.waveform} time={time} duration={duration} seek={seek}
           loop={validLoop(loop, duration) ? loop : null} disabled={loadingSource} />
+      </section>
+      {listening && stand}
+      {listening && <button type="button" className="action practice-tools-toggle" aria-expanded={toolsOpen}
+        aria-controls={toolsId} onClick={() => setToolsOpen(!toolsOpen)}>Practice tools</button>}
+      <div id={toolsId} className="practice-tools" hidden={listening && !toolsOpen}>
         <PracticeControls songId={song.id} analysis={analysis} transport={transport} shift={shift}
           setShift={setShift} suggestion={suggestion} loop={loop} setLoop={setLoop} />
-      </section>
-      {analysis && <Timeline chords={displayChords} beats={analysis.beats} time={time}
-        duration={analysis.duration} active={active} seek={seek} meter={meter} offset={firstDownbeat}>
-        {analysis.beats.length > 1 && <div className="bar-controls">
-          <label className="field-control">Beats per bar
-            <select value={meter} onChange={(event) => {
-              const value = Number(event.target.value);
-              setMeter(value);
-              setFirstDownbeat((beat) => Math.min(beat, value - 1));
-            }}>
-              {[2, 3, 4, 5, 6, 7].map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-          <label className="field-control">First downbeat
-            <select value={firstDownbeat} onChange={(event) => setFirstDownbeat(Number(event.target.value))}>
-              {analysis.beats.slice(0, meter).map((_, i) => <option key={i} value={i}>Beat {i + 1}</option>)}
-            </select>
-          </label>
-        </div>}
-      </Timeline>}
+        {analysis && <Timeline chords={displayChords} beats={analysis.beats} time={time}
+          duration={analysis.duration} active={active} seek={seek} meter={meter} offset={firstDownbeat}>
+          {analysis.beats.length > 1 && <div className="bar-controls">
+            <label className="field-control">Beats per bar
+              <select value={meter} onChange={(event) => {
+                const value = Number(event.target.value);
+                setMeter(value);
+                setFirstDownbeat((beat) => Math.min(beat, value - 1));
+              }}>
+                {[2, 3, 4, 5, 6, 7].map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="field-control">First downbeat
+              <select value={firstDownbeat} onChange={(event) => setFirstDownbeat(Number(event.target.value))}>
+                {analysis.beats.slice(0, meter).map((_, i) => <option key={i} value={i}>Beat {i + 1}</option>)}
+              </select>
+            </label>
+          </div>}
+        </Timeline>}
+      </div>
       {saved && <p role="status" className="notice">Corrections saved.</p>}
       {analysis && editing && <Editor
         key={analysis.manual_corrections?.revision ?? 0}

@@ -3,7 +3,6 @@ import { BeatChordDialog } from './BeatChordDialog.jsx';
 import { ChordStand } from './ChordStand.jsx';
 import { chordIndex } from './music.js';
 import { RhythmControls } from './RhythmControls.jsx';
-import { SongFileDialog } from './SongFileDialog.jsx';
 import { transposePlayingChord } from './playingMusic.js';
 import { arrangementChords, MAX_BEATS, METERS, validTempo } from './recording.js';
 
@@ -17,9 +16,8 @@ export function beatLabel(beat) {
   return plays > 1 ? `Play ${pass}/${plays} · ${position}` : position;
 }
 
-export function SongRecorder({ recorder, settings, rhythm, form, canRecord, onRecord, onNew, onLoad }) {
+export function SongRecorder({ recorder, settings, rhythm, form, canRecord, onRecord, onNew, filesOpen, onOpenFiles }) {
   const { mode, beat, notice, arrangement, start, finish, busy, loading, loadError, reload } = recorder;
-  const [filesOpen, setFilesOpen] = useState(false);
   const tempoField = useRef(null);
   const { fields: { title, bpm, meter }, details, valid, change, save } = form;
 
@@ -33,10 +31,7 @@ export function SongRecorder({ recorder, settings, rhythm, form, canRecord, onRe
             onNew();
             tempoField.current?.focus();
           }}>New song</button>
-          <button type="button" className="action" disabled={!!mode || busy} onClick={() => {
-            reload();
-            setFilesOpen(true);
-          }}>Load song</button>
+          <button type="button" className="action" disabled={!!mode || busy} onClick={onOpenFiles}>Load song</button>
         </div>
       </div>
       <p>Save keeps the arrangement, chord tray, sound and rhythm together. Chord recording starts after a one-bar count-in.</p>
@@ -76,10 +71,6 @@ export function SongRecorder({ recorder, settings, rhythm, form, canRecord, onRe
       <button type="button" className="action" disabled={!!mode || busy} onClick={reload}>Retry songs folder</button>
     </div>}
     {!filesOpen && notice && <p className={notice.error ? 'error' : 'take-notice'} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-    {filesOpen && <SongFileDialog recorder={recorder} onClose={() => setFilesOpen(false)} onLoad={(song) => {
-      onLoad(song);
-      setFilesOpen(false);
-    }} />}
   </section>;
 }
 

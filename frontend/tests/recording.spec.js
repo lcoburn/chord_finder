@@ -66,7 +66,8 @@ test('record chord pads against a metronome, save a beat grid, and replay the ar
 
   await page.reload();
   await page.getByRole('button', { name: 'Free playing' }).tap();
-  await page.getByRole('button', { name: 'Make a song' }).tap();
+  await page.getByRole('button', { name: 'Saved songs' }).tap();
+  await page.getByRole('dialog', { name: 'Load song' }).getByRole('button', { name: /^Morning song/ }).tap();
   await expect(firstBar.getByRole('cell')).toHaveText(['C', 'C', 'Am7']);
   await page.getByRole('button', { name: 'Play arrangement' }).tap();
   await expect(dock.getByRole('status')).toHaveText('Bar 1 · beat 1');
